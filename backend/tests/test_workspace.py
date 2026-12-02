@@ -18,7 +18,16 @@ class MockWorkspaceAIResponse:
 
 
 class MockWorkspaceAIRouter:
-    def execute(self, prompt: str, requested_provider=None, timeout_seconds=25.0):
+    """Matches AIProviderRouter.execute, which workspace ask() calls by keyword."""
+
+    def execute(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        requested_provider: str = "auto",
+        model: str | None = None,
+        timeout: float | None = None,
+    ):
         # Include one valid [W1] citation and one hallucinated [W99] citation
         return (
             MockWorkspaceAIResponse("Python is used for FastAPI backends [W1] and quantum [W99]."),
