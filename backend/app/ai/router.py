@@ -23,8 +23,10 @@ from app.core.logging import get_logger
 
 logger = get_logger("ai.router")
 
+# Timeouts and unreachable providers are worth a short retry. A 429 will not
+# clear inside retry_backoff_seconds, so rate limits fall back immediately
+# instead of hitting the same provider again.
 _TRANSIENT_ERRORS = (
-    AIProviderRateLimitError,
     AIProviderTimeoutError,
     AIProviderUnavailableError,
 )
@@ -139,6 +141,10 @@ class AIProviderRouter:
             except AIProviderAuthError as auth_exc:
                 # Never retry auth failures
                 self._record_failure(name, auth_exc)
+                raise
+            except AIProviderRateLimitError as rate_exc:
+                # One 429 is enough to switch providers or surface the error.
+                self._record_failure(name, rate_exc)
                 raise
             except _TRANSIENT_ERRORS as t_exc:
                 last_exc = t_exc

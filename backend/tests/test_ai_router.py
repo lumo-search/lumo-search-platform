@@ -60,12 +60,15 @@ def test_router_fallback_success():
         providers={"gemini": primary, "grok": fallback},
         primary_provider="gemini",
         fallback_provider="grok",
+        max_retries=2,
+        retry_backoff_seconds=0.0,
     )
 
     resp, fb_used, prov = router.execute("sys", "user", requested_provider="auto")
     assert fb_used is True
     assert prov == "grok"
     assert resp.content == "Response from grok"
+    # Rate limits must not be retried on the same provider before fallback.
     assert primary.called_count == 1
     assert fallback.called_count == 1
 
