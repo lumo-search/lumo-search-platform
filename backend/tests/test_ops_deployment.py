@@ -43,6 +43,9 @@ def test_diagnostics_and_optional_ollama_handling(ops_env):
     by_comp = {c["component"]: c for c in diag["checks"]}
     assert by_comp["database"]["status"] == "READY"
     assert by_comp["ollama_local_ai"]["status"] == "OPTIONAL"
+    # Unused qdrant_client and optional sentence-transformers must not fail the check.
+    assert by_comp["python_dependencies"]["status"] in ("READY", "WARNING")
+    assert "qdrant_client" not in by_comp["python_dependencies"]["detail"]
 
     resp = client.get("/api/v1/ops/diagnostics")
     assert resp.status_code == 200

@@ -24,7 +24,12 @@ REQUIRED_PACKAGES = [
     "httpx",
     "pypdf",
     "openpyxl",
-    "qdrant_client",
+]
+
+# Native embeddings stay off unless LUMO_ENABLE_NATIVE_EMBEDDINGS is set.
+# The vector store talks to Qdrant over HTTP with httpx, so the qdrant_client
+# SDK is not a runtime dependency.
+OPTIONAL_PACKAGES = [
     "sentence_transformers",
 ]
 
@@ -47,12 +52,24 @@ def run_deployment_diagnostics(settings: Settings | None = None) -> dict[str, An
         "detail": f"Python {py_ver} ({'venv active' if in_venv else 'system python'})",
     })
 
-    # 2. Required dependencies
+    # 2. Required dependencies. Optional semantic extras must not fail the deployment.
     missing_pkgs = [p for p in REQUIRED_PACKAGES if importlib.util.find_spec(p) is None]
+    missing_optional = [p for p in OPTIONAL_PACKAGES if importlib.util.find_spec(p) is None]
+    if missing_pkgs:
+        dep_status = "FAILED"
+        dep_detail = f"Missing: {', '.join(missing_pkgs)}"
+    else:
+        dep_status = "READY"
+        if missing_optional:
+            dep_detail = (
+                "Core packages installed. Optional missing: " + ", ".join(missing_optional)
+            )
+        else:
+            dep_detail = "All core packages installed."
     checks.append({
         "component": "python_dependencies",
-        "status": "READY" if not missing_pkgs else "FAILED",
-        "detail": "All core packages installed." if not missing_pkgs else f"Missing: {', '.join(missing_pkgs)}",
+        "status": dep_status,
+        "detail": dep_detail,
     })
 
     # 3. Database connectivity & dialect
